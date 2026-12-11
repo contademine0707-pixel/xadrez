@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  username      String    @unique
+  passwordHash  String
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastLoginAt   DateTime?
+  isOnline      Boolean   @default(false)
+
+  // Configurações de tema
+  boardTheme    String    @default("classic")
+  pieceTheme    String    @default("standard")
+  boardSize     Int       @default(480)
+
+  // Relacionamentos
+  gamesAsWhite  Game[]    @relation("WhitePlayer")
+  gamesAsBlack  Game[]    @relation("BlackPlayer")
+  ratings       Rating[]
+  sentChallenges Challenge[] @relation("Challenger")
+  receivedChallenges Challenge[] @relation("Challenged")
+
+  @@index([username])
+  @@index([email])
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      RatingType @default(CLASSICAL)
+  rating    Int      @default(1200)
+  rd        Float    @default(350.0) // Rating Deviation (Glicko-2)
+  vol       Float    @default(0.06)  // Volatility (Glicko-2)
+  gamesPlayed Int    @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, type])
+  @@index([rating])
+}
+
+enum RatingType {
+  CLASSICAL
+  RAPID
+  BLITZ
+  BULLET
+}
+
+model Game {
+  id          String       @id @default(uuid())
+  whiteId     String
+  blackId     String
+  white       User         @relation("WhitePlayer", fields: [whiteId], references: [id])
+  black       User         @relation("BlackPlayer", fields: [blackId], references: [id])
+  status      GameStatus   @default(WAITING)
+  timeControl TimeControl
+  initialTime Int          // em segundos
+  increment   Int          @default(0)
+  fen         String       @default("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+  pgn         String       @default("")
+  moves       String       @default("")
+  result      GameResult?
+  winnerId    String?
+  startedAt   DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Para reconexão
+  whiteTimeLeft  Int?
+  blackTimeLeft  Int?
+  lastMoveAt     DateTime?
+
+  @@index([whiteId, status])
+  @@index([blackId, status])
+  @@index([status, createdAt])
+}
+
+enum GameStatus {
+  WAITING
+  ACTIVE
+  FINISHED
+  ABORTED
+  DRAW_AGREED
+  RESIGNED
+  TIMEOUT
+}
+
+enum GameResult {
+  WHITE_WINS
+  BLACK_WINS
+  DRAW
+  STALEMATE
+  INSUFFICIENT_MATERIAL
+  THREEFOLD_REPETITION
+  FIFTY_MOVE_RULE
+}
+
+enum TimeControl {
+  BULLET   // < 3 min
+  BLITZ    // 3-10 min
+  RAPID    // 10-60 min
+  CLASSICAL // > 60 min
+  CORRESPONDENCE
+}
+
+model Challenge {
+  id          String        @id @default(uuid())
+  challengerId  String
+  challengedId  String
+  challenger    User        @relation("Challenger", fields: [challengerId], references: [id])
+  challenged    User        @relation("Challenged", fields: [challengedId], references: [id])
+  timeControl   TimeControl
+  initialTime   Int
+  increment     Int
+  rated         Boolean     @default(true)
+  status        ChallengeStatus @default(PENDING)
+  gameId        String?
+  game          Game?       @relation(fields: [gameId], references: [id])
+  createdAt     DateTime    @default(now())
+  respondedAt   DateTime?
+  expiresAt     DateTime
+
+  @@index([challengedId, status])
+  @@index([challengerId, status])
+}
+
+enum ChallengeStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  CANCELLED
+}
+
+model Theme {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  displayName String
+  category    ThemeCategory
+  previewUrl  String?
+  cssVars     Json     // Variáveis CSS customizadas
+  isDefault   Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+}
+
+enum ThemeCategory {
+  BOARD
+  PIECES
+}
+
+model UserSession {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  ip        String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+}

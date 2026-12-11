@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>♟ Chess Online - Jogue Xadrez com Amigos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-content">
+      <div class="loading-spinner"></div>
+      <p>Carregando...</p>
+    </div>
+  </div>
+
+  <!-- Auth Pages -->
+  <div id="auth-container" class="auth-container hidden">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">Entrar</button>
+        <button class="auth-tab" data-tab="register">Cadastrar</button>
+      </div>
+
+      <form id="login-form" class="auth-form active">
+        <div class="form-group">
+          <label for="login-email">Email ou Username</label>
+          <input type="text" id="login-email" name="email" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="login-password">Senha</label>
+          <input type="password" id="login-password" name="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <div class="form-group">
+          <label for="reg-email">Email</label>
+          <input type="email" id="reg-email" name="email" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="reg-username">Username</label>
+          <input type="text" id="reg-username" name="username" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]+" autocomplete="username">
+          <small>Apenas letras, números e _</small>
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Senha</label>
+          <input type="password" id="reg-password" name="password" required minlength="6" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Criar Conta</button>
+      </form>
+
+      <div id="auth-error" class="auth-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="app hidden">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <a href="#" class="logo" data-view="lobby">♟ Chess Online</a>
+        <nav class="main-nav">
+          <button class="nav-btn active" data-view="lobby">Lobby</button>
+          <button class="nav-btn" data-view="leaderboard">Ranking</button>
+          <button class="nav-btn" data-view="profile">Perfil</button>
+        </nav>
+      </div>
+      <div class="header-right">
+        <div class="user-menu">
+          <button class="user-avatar-btn" id="user-avatar-btn">
+            <img id="user-avatar" src="" alt="Avatar">
+            <span id="user-username"></span>
+            <span class="user-rating" id="user-rating">1200</span>
+          </button>
+          <div class="user-dropdown hidden" id="user-dropdown">
+            <div class="dropdown-header">
+              <img src="" alt="" id="dd-avatar">
+              <div>
+                <strong id="dd-username"></strong>
+                <small id="dd-email"></small>
+              </div>
+            </div>
+            <hr>
+            <a href="#" class="dropdown-item" data-view="profile">Meu Perfil</a>
+            <a href="#" class="dropdown-item" data-view="settings">Configurações</a>
+            <hr>
+            <button class="dropdown-item danger" id="logout-btn">Sair</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Views -->
+    <main class="main-content">
+      <!-- Lobby View -->
+      <section id="view-lobby" class="view active">
+        <div class="lobby-grid">
+          <!-- Left: Online Users & Challenges -->
+          <aside class="lobby-sidebar">
+            <div class="panel">
+              <div class="panel-header">
+                <h3>👥 Online (<span id="online-count">0</span>)</h3>
+                <button class="btn btn-sm btn-ghost" id="refresh-online">⟳</button>
+              </div>
+              <ul id="online-users" class="user-list"></ul>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>⚔ Desafios Recebidos</h3>
+              </div>
+              <ul id="pending-challenges" class="challenge-list"></ul>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>🎮 Minhas Partidas Ativas</h3>
+              </div>
+              <ul id="active-games" class="game-list"></ul>
+            </div>
+          </aside>
+
+          <!-- Center: Quick Play / Create Game -->
+          <div class="lobby-main">
+            <div class="panel">
+              <h3>⚡ Partida Rápida</h3>
+              <div class="quick-play-options">
+                <div class="time-control-option active" data-tc="blitz" data-time="180" data-inc="2">
+                  <span class="tc-name">Blitz</span>
+                  <span class="tc-time">3+2</span>
+                </div>
+                <div class="time-control-option" data-tc="rapid" data-time="600" data-inc="5">
+                  <span class="tc-name">Rápida</span>
+                  <span class="tc-time">10+5</span>
+                </div>
+                <div class="time-control-option" data-tc="bullet" data-time="60" data-inc="0">
+                  <span class="tc-name">Bullet</span>
+                  <span class="tc-time">1+0</span>
+                </div>
+                <div class="time-control-option" data-tc="classical" data-time="1800" data-inc="10">
+                  <span class="tc-name">Clássica</span>
+                  <span class="tc-time">30+10</span>
+                </div>
+              </div>
+              <div class="quick-play-actions">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="quick-rated" checked> Ranqueada
+                </label>
+                <button class="btn btn-primary" id="quick-play-btn">Buscar Partida</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>🎯 Criar Desafio Personalizado</h3>
+              <form id="custom-challenge-form" class="challenge-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Controle de Tempo</label>
+                    <select id="challenge-tc" required>
+                      <option value="bullet">Bullet (1-2 min)</option>
+                      <option value="blitz" selected>Blitz (3-5 min)</option>
+                      <option value="rapid">Rápida (10-15 min)</option>
+                      <option value="classical">Clássica (30+ min)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Tempo Inicial (seg)</label>
+                    <input type="number" id="challenge-time" value="180" min="30" max="7200" required>
+                  </div>
+                  <div class="form-group">
+                    <label>Incremento (seg)</label>
+                    <input type="number" id="challenge-inc" value="2" min="0" max="60">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Oponente</label>
+                    <select id="challenge-opponent" required>
+                      <option value="">Selecione um jogador online</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="challenge-rated" checked> Ranqueada
+                  </label>
+                  <button type="submit" class="btn btn-primary">Desafiar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right: Theme Selector & Stats -->
+          <aside class="lobby-sidebar">
+            <div class="panel">
+              <h3>🎨 Temas do Tabuleiro</h3>
+              <div class="theme-selector">
+                <div class="theme-category">
+                  <label>Tabuleiro</label>
+                  <div class="theme-options" id="board-themes"></div>
+                </div>
+                <div class="theme-category">
+                  <label>Peças</label>
+                  <div class="theme-options" id="piece-themes"></div>
+                </div>
+                <div class="theme-category">
+                  <label>Tamanho</label>
+                  <input type="range" id="board-size" min="300" max="800" value="480" step="20">
+                  <span id="board-size-value">480px</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>📊 Suas Estatísticas</h3>
+              <div id="user-stats" class="stats-grid">
+                <div class="stat-card">
+                  <span class="stat-value" id="stat-classical">1200</span>
+                  <span class="stat-label">Clássica</span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-value" id="stat-rapid">1200</span>
+                  <span class="stat-label">Rápida</span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-value" id="stat-blitz">1200</span>
+                  <span class="stat-label">Blitz</span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-value" id="stat-bullet">1200</span>
+                  <span class="stat-label">Bullet</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Game View -->
+      <section id="view-game" class="view hidden">
+        <div class="game-container">
+          <!-- Left Sidebar: Game Info & Chat -->
+          <aside class="game-sidebar left">
+            <div class="panel game-info-panel">
+              <div class="player-info white">
+                <img src="" alt="" class="player-avatar" id="white-avatar">
+                <div class="player-details">
+                  <strong id="white-username">Brancas</strong>
+                  <span class="player-rating" id="white-rating">1200</span>
+                </div>
+                <div class="player-timer" id="white-timer">3:00</div>
+              </div>
+
+              <div class="game-status" id="game-status">
+                <span class="status-indicator" id="turn-indicator">⬜ Vez das Brancas</span>
+              </div>
+
+              <div class="player-info black">
+                <div class="player-timer" id="black-timer">3:00</div>
+                <div class="player-details">
+                  <strong id="black-username">Pretas</strong>
+                  <span class="player-rating" id="black-rating">1200</span>
+                </div>
+                <img src="" alt="" class="player-avatar" id="black-avatar">
+              </div>
+            </div>
+
+            <div class="panel game-actions">
+              <button class="btn btn-danger" id="resign-btn" title="Desistir">🏳 Desistir</button>
+              <button class="btn btn-warning" id="draw-btn" title="Oferecer Empate">⚖ Empate</button>
+              <button class="btn btn-secondary" id="abort-btn" title="Abortar">✕ Abortar</button>
+            </div>
+
+            <div class="panel move-history">
+              <h3>📝 Histórico</h3>
+              <div class="moves-list" id="moves-list"></div>
+            </div>
+          </aside>
+
+          <!-- Center: Board -->
+          <div class="game-board-container">
+            <div id="chess-board" class="chess-board"></div>
+            <div class="board-coordinates">
+              <div class="files" id="board-files"></div>
+              <div class="ranks" id="board-ranks"></div>
+            </div>
+          </div>
+
+          <!-- Right Sidebar: Chat & Captured -->
+          <aside class="game-sidebar right">
+            <div class="panel captured-pieces">
+              <h3>♟ Capturadas</h3>
+              <div class="captured-row">
+                <span class="captured-label">Brancas:</span>
+                <div id="captured-white" class="captured-pieces-list"></div>
+              </div>
+              <div class="captured-row">
+                <span class="captured-label">Pretas:</span>
+                <div id="captured-black" class="captured-pieces-list"></div>
+              </div>
+            </div>
+
+            <div class="panel chat-panel">
+              <div class="chat-header">
+                <h3>💬 Chat</h3>
+              </div>
+              <div class="chat-messages" id="chat-messages"></div>
+              <form id="chat-form" class="chat-form">
+                <input type="text" id="chat-input" placeholder="Digite uma mensagem..." maxlength="200">
+                <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+              </form>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Leaderboard View -->
+      <section id="view-leaderboard" class="view hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>🏆 Ranking ELO</h2>
+            <div class="leaderboard-tabs">
+              <button class="lb-tab active" data-type="CLASSICAL">Clássica</button>
+              <button class="lb-tab" data-type="RAPID">Rápida</button>
+              <button class="lb-tab" data-type="BLITZ">Blitz</button>
+              <button class="lb-tab" data-type="BULLET">Bullet</button>
+              <button class="lb-tab" data-type="ALL">Geral</button>
+            </div>
+          </div>
+          <div class="leaderboard-table-container">
+            <table class="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Jogador</th>
+                  <th>Rating</th>
+                  <th>Partidas</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-body"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="leaderboard-pagination"></div>
+        </div>
+      </section>
+
+      <!-- Profile View -->
+      <section id="view-profile" class="view hidden">
+        <div class="profile-grid">
+          <div class="panel profile-header">
+            <img src="" alt="" id="profile-avatar" class="profile-avatar-large">
+            <div>
+              <h2 id="profile-username"></h2>
+              <p class="profile-meta">Membro desde <span id="profile-joined"></span></p>
+            </div>
+            <div class="profile-ratings">
+              <div class="rating-badge" data-type="CLASSICAL">
+                <span class="rating-type">Clássica</span>
+                <span class="rating-value" id="prof-classical">1200</span>
+              </div>
+              <div class="rating-badge" data-type="RAPID">
+                <span class="rating-type">Rápida</span>
+                <span class="rating-value" id="prof-rapid">1200</span>
+              </div>
+              <div class="rating-badge" data-type="BLITZ">
+                <span class="rating-type">Blitz</span>
+                <span class="rating-value" id="prof-blitz">1200</span>
+              </div>
+              <div class="rating-badge" data-type="BULLET">
+                <span class="rating-type">Bullet</span>
+                <span class="rating-value" id="prof-bullet">1200</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>📈 Histórico de Rating</h3>
+            <canvas id="rating-chart" height="200"></canvas>
+          </div>
+
+          <div class="panel">
+            <h3>📋 Partidas Recentes</h3>
+            <div id="recent-games" class="recent-games-list"></div>
+          </div>
+
+          <div class="panel">
+            <h3>📊 Estatísticas por Controle</h3>
+            <div id="detailed-stats" class="stats-detailed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings View -->
+      <section id="view-settings" class="view hidden">
+        <div class="panel settings-panel">
+          <h2>⚙️ Configurações</h2>
+
+          <div class="settings-section">
+            <h3>Conta</h3>
+            <div class="form-group">
+              <label>Username</label>
+              <input type="text" id="settings-username" disabled>
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="settings-email" disabled>
+            </div>
+            <div class="form-group">
+              <label>Avatar URL</label>
+              <input type="text" id="settings-avatar" placeholder="URL da imagem">
+              <button class="btn btn-secondary btn-sm" id="save-avatar">Salvar</button>
+            </div>
+            <div class="form-group">
+              <label>Nova Senha</label>
+              <input type="password" id="settings-new-password" placeholder="Deixe em branco para não alterar">
+            </div>
+            <button class="btn btn-danger" id="delete-account">Excluir Conta</button>
+          </div>
+
+          <div class="settings-section">
+            <h3>Temas e Aparência</h3>
+            <div class="theme-selector" id="settings-themes">
+              <!-- Preenchido via JS -->
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <h3>Notificações</h3>
+            <label class="checkbox-inline"><input type="checkbox" id="notif-challenges" checked> Desafios</label>
+            <label class="checkbox-inline"><input type="checkbox" id="notif-moves" checked> Movimentos do oponente</label>
+            <label class="checkbox-inline"><input type="checkbox" id="notif-chat" checked> Mensagens de chat</label>
+            <label class="checkbox-inline"><input type="checkbox" id="notif-sound" checked> Sons</label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal" id="challenge-modal">
+      <div class="modal-header">
+        <h3>⚔ Novo Desafio</h3>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="challenge-info">
+          <img src="" alt="" id="chal-avatar">
+          <div>
+            <strong id="chal-username"></strong> te desafiou!
+            <br>
+            <small id="chal-details"></small>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-danger" id="decline-challenge">Recusar</button>
+          <button class="btn btn-primary" id="accept-challenge">Aceitar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="draw-offer-modal">
+      <div class="modal-header">
+        <h3>⚖ Oferta de Empate</h3>
+      </div>
+      <div class="modal-body">
+        <p id="draw-offer-text"></p>
+        <div class="modal-actions">
+          <button class="btn btn-danger" id="decline-draw">Recusar</button>
+          <button class="btn btn-primary" id="accept-draw">Aceitar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="game-over-modal">
+      <div class="modal-header">
+        <h3 id="game-over-title">Fim de Jogo</h3>
+      </div>
+      <div class="modal-body">
+        <div class="game-result" id="game-result"></div>
+        <div class="rating-changes" id="rating-changes"></div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" id="rematch-btn">Revanche</button>
+          <button class="btn btn-primary" id="back-to-lobby">Voltar ao Lobby</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="matchmaking-modal">
+      <div class="modal-header">
+        <h3>🔍 Buscando Partida</h3>
+      </div>
+      <div class="modal-body">
+        <div class="matchmaking-spinner"></div>
+        <p>Procurando oponente...</p>
+        <p class="matchmaking-time" id="mm-time">0s</p>
+        <button class="btn btn-secondary" id="cancel-matchmaking">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
