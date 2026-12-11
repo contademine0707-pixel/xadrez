@@ -1,0 +1,6 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body { margin: 0; background: #161512; }
+.custom-scrollbar { scrollbar-width: thin; scrollbar-color: #555 #262421; }
+button:disabled { opacity: .5; cursor: not-allowed; }

@@ -1,14 +1,15 @@
-FROM node:22-bookworm-slim
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-ENV PORT=10000
 COPY package*.json ./
-RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi \
-    && npm cache clean --force
-COPY --chown=node:node server.js bot.js ./
-COPY --chown=node:node public ./public
-RUN mkdir -p /app/data && chown node:node /app/data
-ENV RATINGS_FILE=/app/data/ratings.json
-USER node
-EXPOSE 10000
-CMD ["node", "server.js"]
+RUN npm install --omit=dev
+COPY --from=build /app/dist ./dist
+COPY server.mjs ./
+EXPOSE 3000
+CMD ["npm","start"]
