@@ -1,6 +1,6 @@
 # Chess Pro
 
-Jogo de xadrez local para dois jogadores no mesmo dispositivo, com relógio, histórico, temas e chat local. Não inclui multiplayer remoto, contas, Elo real ou adversário de IA.
+Jogo de xadrez com modo local para dois jogadores e robô básico de jogadas legais aleatórias, relógio, histórico, temas e chat local. Não inclui multiplayer remoto, contas, Elo real ou Stockfish.
 
 ## Executar no PC
 Instale Node.js 22. Na pasta do projeto:
